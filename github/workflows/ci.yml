@@ -1,0 +1,29 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        cc: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build with strict warnings
+        run: make CC=${{ matrix.cc }}
+      - name: Unit tests and end-to-end check
+        run: make test CC=${{ matrix.cc }}
+
+  memory-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Valgrind
+        run: sudo apt-get update && sudo apt-get install -y valgrind
+      - name: AddressSanitizer and UndefinedBehaviorSanitizer
+        run: make sanitize CC=gcc
+      - name: Valgrind leak check
+        run: make clean && make valgrind CC=gcc
